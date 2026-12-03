@@ -9,6 +9,25 @@ This branch ports the iOS 27.2.1 userland from
 **Status: board support in progress. Not booting on hotdog yet. Nothing has
 been flashed or repartitioned.**
 
+## First shim boot (2026-12-03)
+
+- `BOARD=hotdog bash shim/build.sh` built the 3.5 MB shim; `mkguacboot.py`
+  wrapped it with the phone's own `boot_a` DTB into a 12.5 MB boot image
+  (sha256 `dd4c58b52202a6cb94c6a42ba367a93d99778552dcd9bbbae56dd6c7af0730cf`).
+- `fastboot boot` on the unlocked HD1911 (`product: msmnile`, slot `a`)
+  succeeded. The shim menu appeared on the 1440x3120 panel and volume/power
+  navigation worked. This proves the hotdog board constants, display geometry
+  and key path; touch was not exercised.
+- Selecting Android did not boot it; the shim then reported the expected
+  "no sweetxnu payload" because this diagnostic image carried no XNU payload.
+  A force reboot returned to normal Android; nothing was flashed.
+- Before the boot, the critical partitions and both GPT copies were saved to a
+  local, uncommitted backup (`persist`, `modemst1/2`, `fsg`, `fsc`, bootloader
+  partitions, `boot_a/b`, `dtbo_a/b`, `vbmeta*`, `recovery_a/b`).
+
+Next: provide an iOS 27 kernel payload and root image; the shim's Android path
+is a separate issue and is not needed for the iOS bring-up.
+
 ## Device facts (read from this phone, 2026-12-03)
 
 | Item | Value |
