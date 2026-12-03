@@ -17,6 +17,20 @@
 #define IMEM_RESTART_REASON	0x146bf65cUL	/* msm-imem@146bf000 + 0x65c (unused by ABL) */
 #define REBOOT_VIA_PMIC_PON	1
 #define PSHOLD_WRITABLE		0
+#elif defined(BOARD_HOTDOG)
+/* OnePlus 7T Pro (hotdog), SM8150-AC, project 19801, board-id <8 0>.
+ * Facts from this phone's live FDT + recovery /proc/iomem (HD1911, 8/256):
+ *  - cont_splash_region 0x9c000000 + 0x02400000; 1440x3120 a8r8g8b8,
+ *    stride 5760, Samsung DSC command-mode panel (60/90 Hz modes).
+ *  - same S6SY761 touch at 0x48 on SE17, reset 54, IRQ 122 (the S3706
+ *    driver is also present in the stock kernel on some units).
+ *  - same SM8150 ABL/PMIC reboot path as guacamole/vayu. */
+#define BOARD_NAME		"hotdog"
+#define FB_W			1440
+#define FB_H			3120
+#define IMEM_RESTART_REASON	0x146bf65cUL
+#define REBOOT_VIA_PMIC_PON	1
+#define PSHOLD_WRITABLE		0
 #elif defined(BOARD_VAYU)
 /* POCO X3 Pro (vayu), SM8150-AC. Facts from the live FDT + stock boot.img:
  *  - cont_splash_region@9c000000 (size 0x02400000), CSOT 42_02_0b 1080x2400 video-mode panel

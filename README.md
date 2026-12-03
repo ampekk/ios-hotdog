@@ -1,5 +1,10 @@
 # iOS 27.2 on POCO X3 Pro (vayu)
 
+> **hotdog branch:** this branch adapts the iOS 27.2.1 vayu port to the OnePlus
+> 7T Pro (`hotdog`, HD1911/HD1913, SM8150-AC, Adreno 640). The vayu status below
+> is the base; the hotdog bring-up is in [`docs/hotdog.md`](docs/hotdog.md).
+> **Not booting on hotdog yet.**
+
 This project ports the iOS 27.2.1 userland to the POCO X3 Pro (vayu / bhima), powered by the Qualcomm Snapdragon 860 (SM8150-AC) and Adreno 640 GPU.
 
 This is an experimental bring-up, not a daily-use phone OS. Many hardware features are incomplete, performance and graphics are unreliable, and the port disables or replaces parts of Apple's normal security and device stack. The iOS 16 port is maintained on a separate branch; this README describes the iOS 27 branch only.

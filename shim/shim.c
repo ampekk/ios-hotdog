@@ -467,7 +467,7 @@ void shim_main(uint64_t dtb)
 
 	/* An xnu payload in the ramdisk means: boot it (MMU stays off). */
 	stage = "loader";
-#if defined(BOARD_GUACAMOLE)
+#if defined(BOARD_GUACAMOLE) || defined(BOARD_HOTDOG)
 	con_quiet = 1;	/* black until the menu; an error turns the text back on */
 	/* No clear here: the menu clears the screen with the MMU on (3 ms instead of ~190 ms). */
 #else
@@ -476,7 +476,7 @@ void shim_main(uint64_t dtb)
 	con_str("SHIM", "sweet milestone 4: xnu loader");
 	con_str("BOARD", BOARD_NAME);
 	con_skip();
-#if defined(BOARD_GUACAMOLE)
+#if defined(BOARD_GUACAMOLE) || defined(BOARD_HOTDOG)
 	/*
 	 * Boot menu (menu.c), 2026-11-20: pictures of iOS 27 / macOS 27 / Android, then small Restart and
 	 * Power off buttons in the bottom right corner; volume keys to move, power to start.

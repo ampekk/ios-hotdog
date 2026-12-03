@@ -5,11 +5,12 @@ cd "$(dirname "$0")"
 CC=aarch64-linux-gnu-gcc
 OBJCOPY=aarch64-linux-gnu-objcopy
 CFLAGS="-O2 -ffreestanding -nostdlib -fno-pic -fno-jump-tables -mgeneral-regs-only -mstrict-align -fno-stack-protector -Wall -Wextra"
-# BOARD=guacamole|vayu ./build.sh  -> OnePlus 7 Pro or POCO X3 Pro (see board.h); default sweet.
+# BOARD=guacamole|hotdog|vayu ./build.sh  -> OnePlus 7 Pro, OnePlus 7T Pro or POCO X3 Pro (see board.h); default sweet.
 BOARD=${BOARD:-sweet}
 case "$BOARD" in
 sweet) ;;
 guacamole) CFLAGS="$CFLAGS -DBOARD_GUACAMOLE" ;;
+hotdog) CFLAGS="$CFLAGS -DBOARD_HOTDOG" ;;
 vayu) CFLAGS="$CFLAGS -DBOARD_VAYU" ;;
 *) echo "unknown BOARD=$BOARD" >&2; exit 1 ;;
 esac
@@ -36,10 +37,10 @@ if [ -n "${1:-}" ]; then
 else
 	(cd out && rm -rf rd && mkdir rd && cd rd && find . | cpio -o -H newc --quiet | gzip -9 > ../ramdisk.bin)
 fi
-if [ "$BOARD" = guacamole ] || [ "$BOARD" = vayu ]; then
+if [ "$BOARD" = guacamole ] || [ "$BOARD" = hotdog ] || [ "$BOARD" = vayu ]; then
 	# The DTB section must come from the phone's own stock boot.img:
-	#   guacamole: python3 ../tools/mkguacboot.py STOCK_boot.img out/Image shim-boot.img [--ramdisk out/ramdisk.bin]
-	#   vayu:      vayutool pack-boot --stock STOCK_boot.img --kernel out/Image --out shim-boot.img [--ramdisk out/ramdisk.bin]
+	#   guacamole/hotdog: python3 ../tools/mkguacboot.py STOCK_boot.img out/Image shim-boot.img [--ramdisk out/ramdisk.bin]
+	#   vayu:             vayutool pack-boot --stock STOCK_boot.img --kernel out/Image --out shim-boot.img [--ramdisk out/ramdisk.bin]
 	echo "$BOARD: Image built; pack it with your stock boot.img DTB"
 	ls -l out/Image out/ramdisk.bin
 	exit 0

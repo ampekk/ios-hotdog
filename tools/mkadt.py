@@ -2,7 +2,7 @@
 """Build the minimal Apple Device Tree that the SWEET xnu needs to boot.
 
 Only what the early boot path actually reads (see NOTES.md); every MMIO
-address comes from the sweet live FDT. Usage:  mkadt.py OUT.adt [--dump] [--qemu] [--highmem] [--guacamole] [--scale2] [--ram5g]
+address comes from the sweet live FDT. Usage:  mkadt.py OUT.adt [--dump] [--qemu] [--highmem] [--guacamole|--hotdog|--vayu] [--scale2] [--ram5g]
 """
 import hashlib, os, struct, sys
 
@@ -37,6 +37,8 @@ FB_W, FB_H, FB_STRIDE = 1080, 2400, 1080 * 4
 # --highmem window 0x100000000+0xfcc00000 is RAM with no fixed carve-outs, but
 # the low PHYS_BASE window crosses the 0xbbb00000 hole, so use --highmem.
 GUACAMOLE = '--guacamole' in sys.argv
+HOTDOG = '--hotdog' in sys.argv
+GUACAMOLE = GUACAMOLE or HOTDOG
 VAYU = '--vayu' in sys.argv
 # --scale2: present an @2x screen, 828x1792 (414x896 points, the iPhone XR / 11 screen; 375x812 @2x has no UIKit
 # status bar layout), with kernel boot-arg sweetfb_scale=2 (xnu 0240 + 0241): 1.85x fewer pixels to draw. MobileGestalt caches the screen: move its cache aside after switching.
@@ -133,7 +135,8 @@ def node(name, props=(), children=()):
 
 # --guacamole: Adreno 640 firmware for the kernel's GPU bring-up (sweet_gpu.c,
 # ADT /sweet-gpu), pulled from the phone's /vendor/firmware (not in git).
-GPU_FW_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../research/gpu/fw')
+GPU_FW_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                          '../research/gpu/fw-hotdog' if HOTDOG else '../research/gpu/fw')
 
 
 def guac_gpu_node(ph):
@@ -161,7 +164,8 @@ def guac_gpu_node(ph):
 
 # --guacamole: the AW8697 haptics driver's RAM waveforms (bsd/dev/sweet_haptic.c, ADT /sweet-haptic), from the
 # phone's /vendor/firmware (OnePlus; not in git): the set for this motor's resonance (f0 168.9 Hz -> _168).
-HAPTIC_RAM = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../dtb/haptics/aw8697_haptic_168.bin')
+HAPTIC_RAM = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                          '../dtb/haptics/' + ('aw8697_haptic_170.bin' if HOTDOG else 'aw8697_haptic_168.bin'))
 
 
 def guac_haptic_node(ph):
@@ -173,6 +177,12 @@ def guac_haptic_node(ph):
     if not 8 < len(blob) <= 0x4000 or ((blob[0] << 8) | blob[1]) != (sum(blob[2:]) & 0xffff):
         raise ValueError(f'{HAPTIC_RAM}: bad size or checksum')
     return [node('sweet-haptic', [ph(), ('compatible', cstr('awinic,aw8697')), ('ram', blob)])]
+
+
+def hotdog_board_node(ph):
+    """Hotdog's design capacity; read by the board-ADT XNU patch."""
+    return [node('sweet-board', [ph(), ('board', cstr('hotdog')),
+                                 ('battery-design-mah', u32(4085))])]
 
 
 def build(seed=None, qemu=False, highmem=False):
@@ -258,7 +268,7 @@ def build(seed=None, qemu=False, highmem=False):
     # QEMU retains its original single-CPU tree: its MPIDRs differ from sweet.
     cpu_nodes = []
     for core in range(1 if qemu else 8):
-        if VAYU:
+        if VAYU or HOTDOG:
             cpu_compat = cstr('qcom,kryo485') + cstr('ARM,v8')
             cpu_freq = 2956800000 if core == 7 else (2419200000 if core >= 4 else 1785600000)
         else:
@@ -431,12 +441,12 @@ def build(seed=None, qemu=False, highmem=False):
         ('manufacturer', cstr('Apple Inc.')),
         ('#address-cells', u32(2)),
         ('#size-cells', u32(2)),
-    ], [chosen, defaults, cpus, arm_io, fbcon, buttons, pram] + (guac_gpu_node(ph) + guac_haptic_node(ph) if GUACAMOLE and not qemu else []) + product + ([] if qemu else [ufs]))
+    ], [chosen, defaults, cpus, arm_io, fbcon, buttons, pram] + (guac_gpu_node(ph) + guac_haptic_node(ph) if GUACAMOLE and not qemu else []) + (hotdog_board_node(ph) if HOTDOG and not qemu else []) + product + ([] if qemu else [ufs]))
 
 
 if __name__ == '__main__':
     if (GUACAMOLE or VAYU) and '--highmem' not in sys.argv:
-        sys.exit('--guacamole/--vayu needs --highmem (the low window crosses a DDR hole)')
+        sys.exit('--guacamole/--hotdog/--vayu needs --highmem (the low window crosses a DDR hole)')
     root = build(qemu='--qemu' in sys.argv, highmem='--highmem' in sys.argv)
     blob = adt.serialize(root)
     open(sys.argv[1], 'wb').write(blob)
