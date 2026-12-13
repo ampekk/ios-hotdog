@@ -49,8 +49,9 @@ is a separate issue and is not needed for the iOS bring-up.
   written, free blocks don't-care) and reflashed; the same launchd crash
   remained, so the generic `img2simg` conversion was not the cause.
 - `userdata` was overwritten by the iOS root. `fastboot -w` erased it, but
-  fastbootd could not create an ext4 filesystem; Android is not booting until
-  recovery formats `userdata`. The backed-up `recovery_a.img` is available.
+  fastbootd could not create an ext4 filesystem. Android's first boot then
+  reformatted `userdata` to ext4/FBE itself and booted normally on 2026-12-13;
+  Android data is empty. The backed-up `recovery_a.img` remains available.
 
 Paused on 2026-12-13. Local artifacts kept outside git:
 `ios-hotdog-work/root/ios27-root-fixed.simg`, `kernel-vayu/`, the VAYU payloads
