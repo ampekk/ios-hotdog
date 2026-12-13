@@ -28,6 +28,34 @@ been flashed or repartitioned.**
 Next: provide an iOS 27 kernel payload and root image; the shim's Android path
 is a separate issue and is not needed for the iOS bring-up.
 
+## iOS 27 root and kernel test (2026-12-06)
+
+- Built an iOS 27.2.1 (24B156, iPhone15,2/D73) HFS+ root from Apple's IPSW:
+  the OS (9.2 GB) and SystemOS (5.9 GB) AEA images were decrypted with
+  `oneios-tool image aea-decrypt`, 3,818 arm64e Mach-Os and the 84-file dyld
+  shared cache were lowered with `oneios-tool a64 lower`, and the root patches
+  from `tools/mkios27root-mac.sh` were applied. The 40 GB HFS+ image is 22 GB
+  as an Android sparse image; `launchd` and `dyld` verify as plain arm64.
+- The VAYU-config iOS 27 kernel (CI run 47174076495) was packed with the
+  hotdog D73 ADT and the hotdog shim. `fastboot boot` entered the kernel:
+  platform expert, 1440x3120 `AppleCLCD`, AKS, IOSurface and HID registered.
+- A full boot with `vayu27=1 ufs=2 rd=ufsroot0 ufsroot=userdata` found the UFS
+  root and executed `launchd`, then panicked:
+  `Initproc failed to start -- exit reason namespace 2 subcode 0x4`.
+  The `handshake structure not initialized` line is panic-path noise, not the
+  cause. The VAYU kernel expects its own root/loader pipeline; the
+  guacamole-line root and the VAYU kernel are not a matching pair.
+- The sparse image was rebuilt with `tools/hfs2simg.py` (used HFS+ zero blocks
+  written, free blocks don't-care) and reflashed; the same launchd crash
+  remained, so the generic `img2simg` conversion was not the cause.
+- `userdata` was overwritten by the iOS root. `fastboot -w` erased it, but
+  fastbootd could not create an ext4 filesystem; Android is not booting until
+  recovery formats `userdata`. The backed-up `recovery_a.img` is available.
+
+Paused on 2026-12-13. Local artifacts kept outside git:
+`ios-hotdog-work/root/ios27-root-fixed.simg`, `kernel-vayu/`, the VAYU payloads
+and `ios-hotdog-backups/2026-12-03/`. No tracker writes were made.
+
 ## Device facts (read from this phone, 2026-12-03)
 
 | Item | Value |
